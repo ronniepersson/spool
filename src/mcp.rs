@@ -59,6 +59,11 @@ fn tools() -> Value {
             "inputSchema": {"type": "object", "properties": {}}
         },
         {
+            "name": "find_printer",
+            "description": "Search the local network for the printer, e.g. after its IP address changed, and save the address found. The other printer tools already search on their own when the saved address stops answering; use this to force a search.",
+            "inputSchema": {"type": "object", "properties": {}}
+        },
+        {
             "name": "send_to_printer",
             "description": "Upload a G-code file to the printer, and start printing it when start is true. A started print heats and moves a real machine: set start to true only after the user has confirmed this specific print in this conversation. Starting is refused while the printer is busy.",
             "inputSchema": {"type": "object", "properties": {
@@ -108,6 +113,7 @@ fn call(name: &str, args: &Value) -> Result<Value> {
         "inspect_gcode" => ops::inspect(&PathBuf::from(req_str(args, "path")?)),
         "printer_status" => ops::printer_status(&cfg, flag("raw")),
         "printer_files" => ops::printer_files(&cfg),
+        "find_printer" => crate::discover::find_and_save(&mut cfg.clone()),
         "send_to_printer" => ops::printer_send(&cfg, &PathBuf::from(req_str(args, "gcode_path")?), flag("start")),
         other => Err(anyhow!("unknown tool '{other}'")),
     }

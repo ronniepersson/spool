@@ -32,6 +32,16 @@ pub fn info(host: &str) -> Result<Value> {
     serde_json::from_str(&body).with_context(|| format!("/info returned no JSON: {body}"))
 }
 
+/// /info with short timeouts, for probing addresses during a search.
+pub fn info_quick(host: &str) -> Result<Value> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(2))
+        .timeout(Duration::from_secs(3))
+        .build();
+    let body = agent.get(&format!("http://{host}/info")).call()?.into_string()?;
+    Ok(serde_json::from_str(&body)?)
+}
+
 fn connect(host: &str) -> Result<Ws> {
     let addr = (host, WS_PORT)
         .to_socket_addrs()

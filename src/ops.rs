@@ -1,6 +1,7 @@
 //! The operations both the command line and the MCP server offer, each returning JSON.
 
 use crate::config::Config;
+use crate::discover;
 use crate::gcode;
 use crate::printer;
 use crate::profiles::{self, Library};
@@ -46,11 +47,11 @@ pub fn inspect(path: &Path) -> Result<Value> {
 }
 
 pub fn printer_info(cfg: &Config) -> Result<Value> {
-    printer::info(cfg.host()?)
+    printer::info(&discover::host(cfg)?)
 }
 
 pub fn printer_status(cfg: &Config, raw: bool) -> Result<Value> {
-    let status = printer::raw_status(cfg.host()?, Duration::from_secs(3))?;
+    let status = printer::raw_status(&discover::host(cfg)?, Duration::from_secs(3))?;
     if raw {
         return Ok(Value::Object(status));
     }
@@ -58,12 +59,12 @@ pub fn printer_status(cfg: &Config, raw: bool) -> Result<Value> {
 }
 
 pub fn printer_files(cfg: &Config) -> Result<Value> {
-    Ok(serde_json::to_value(printer::files(cfg.host()?)?)?)
+    Ok(serde_json::to_value(printer::files(&discover::host(cfg)?)?)?)
 }
 
 /// Uploads a G-code file and, when `start` is set, starts it, refusing while the printer is busy.
 pub fn printer_send(cfg: &Config, gcode_path: &Path, start: bool) -> Result<Value> {
-    let host = cfg.host()?;
+    let host = &discover::host(cfg)?;
     if !gcode_path.is_file() {
         bail!("no G-code file at {}", gcode_path.display());
     }

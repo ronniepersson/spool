@@ -1,4 +1,5 @@
 mod config;
+mod discover;
 mod gcode;
 mod mcp;
 mod ops;
@@ -83,6 +84,8 @@ enum PrinterCmd {
     },
     /// G-code files on the printer
     Files,
+    /// Search the local network for the printer and save its new address
+    Find,
     /// Status plus the model being printed, as a mesh file for a live 3D view
     View,
     /// Upload a G-code file, and start it with --start
@@ -128,6 +131,7 @@ fn run(cli: Cli) -> Result<Value> {
         Cmd::Printer(PrinterCmd::Info) => ops::printer_info(&cfg),
         Cmd::Printer(PrinterCmd::Status { raw }) => ops::printer_status(&cfg, raw),
         Cmd::Printer(PrinterCmd::Files) => ops::printer_files(&cfg),
+        Cmd::Printer(PrinterCmd::Find) => discover::find_and_save(&mut cfg),
         Cmd::Printer(PrinterCmd::View) => view::view(&cfg),
         Cmd::Printer(PrinterCmd::Send { gcode, start }) => ops::printer_send(&cfg, &gcode, start),
         Cmd::Mcp => {

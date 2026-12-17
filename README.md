@@ -21,7 +21,7 @@ everything around it itself:
 
 ```sh
 cargo build --release && install -m755 target/release/spool ~/.local/bin/
-spool config printer_host 192.168.1.50   # the printer's IP
+spool printer find                        # or: spool config printer_host 192.168.1.50
 spool config orca ~/Applications/OrcaSlicer/AppRun
 spool config orca_version 2.5.3            # equal to the installed Orca
 spool profiles sync                        # fetches profile JSON into ~/.local/share/spool
@@ -39,6 +39,7 @@ spool slice part.stl --filament "CR-PETG @K1C-all" --set sparse_infill_density=1
 spool inspect job.gcode
 spool printer status
 spool printer files
+spool printer find                      # search the network for the printer, save its address
 spool printer view                      # status + the printed model as a mesh, for live 3D views
 spool printer send job.gcode            # upload only
 spool printer send job.gcode --start    # upload and start; refused while the printer is busy
@@ -55,11 +56,21 @@ spool printer send job.gcode --start    # upload and start; refused while the pr
 | `printer_status` | State, temperatures, job progress |
 | `printer_files` | Files on the printer |
 | `send_to_printer` | Upload, and start only when `start: true` |
+| `find_printer` | Search the network for the printer and save its address |
 
 `send_to_printer` tells the agent to start a print only after the user has confirmed it. spool itself
 refuses to start unless the printer reports idle (0), finished (2) or stopped (4). Of these codes, only
 1 = printing has been seen on a real printer. The others follow Creality's apps, and any unknown state
 counts as busy.
+
+## When the printer's address changes
+
+Printers usually get their address by DHCP, so it can change. Every printer command first checks that
+`printer_host` answers. If it does not, spool scans the local IPv4 subnets (/22 to /30) for port 9999
+and asks each answer for `/info`. A /24 takes about two seconds.
+Once the printer has answered, its MAC (`printer_mac`) is saved, and a search accepts only that printer.
+The new address is written to the config. A search that finds nothing is not repeated for a minute,
+so a printer that is off does not make every status poll scan the network.
 
 ## Live 3D view
 
