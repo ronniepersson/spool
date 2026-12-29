@@ -41,6 +41,8 @@ spool printer status
 spool printer files
 spool printer find                      # search the network for the printer, save its address
 spool printer view                      # status + the printed model as a mesh, for live 3D views
+spool printer camera                    # a picture from the camera, saved as JPEG
+spool printer camera --stream --fps 10  # prints the path of each new frame, one a line
 spool printer send job.gcode            # upload only
 spool printer send job.gcode --start    # upload and start; refused while the printer is busy
 ```
@@ -55,6 +57,7 @@ spool printer send job.gcode --start    # upload and start; refused while the pr
 | `inspect_gcode` | Summary of any G-code file |
 | `printer_status` | State, temperatures, job progress |
 | `printer_files` | Files on the printer |
+| `printer_camera` | A picture from the printer's camera |
 | `send_to_printer` | Upload, and start only when `start: true` |
 | `find_printer` | Search the network for the printer and save its address |
 
@@ -78,6 +81,13 @@ so a printer that is off does not make every status poll scan the network.
 (`job.json`), then for an STL whose name begins the printed file's name in `model_dirs`. It writes the
 mesh as JSON to `~/.cache/spool/view/`. The Omarchy bar plugin `ronnie.print-view`
 (`~/.config/omarchy/plugins/ronnie.print-view`) uses it to show the model in 3D, solid up to the current layer.
+
+## Camera
+
+Stock K1 firmware streams its camera as H.264 over WebRTC, set up through `POST /call/webrtc_local` on
+port 8000. spool receives it itself and decodes it with `ffmpeg`, which must be installed. `--stream`
+keeps the last four frames in `$XDG_RUNTIME_DIR/spool-camera/<pid>/` and stops when its reader goes away.
+Building needs OpenSSL's headers.
 
 ## Limits
 

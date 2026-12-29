@@ -54,6 +54,11 @@ fn tools() -> Value {
             }}
         },
         {
+            "name": "printer_camera",
+            "description": "A picture from the printer's camera, right now: see how a print looks, whether the plate is empty, or what stopped it. Takes a few seconds.",
+            "inputSchema": {"type": "object", "properties": {}}
+        },
+        {
             "name": "printer_files",
             "description": "List the G-code files stored on the printer.",
             "inputSchema": {"type": "object", "properties": {}}
@@ -135,6 +140,13 @@ fn handle(msg: &Value) -> Option<Value> {
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
+            if name == "printer_camera" {
+                let shot = Config::load().and_then(|cfg| crate::camera::base64_jpeg(&cfg));
+                return Some(json!({"jsonrpc": "2.0", "id": id, "result": match shot {
+                    Ok(data) => json!({"content": [{"type": "image", "data": data, "mimeType": "image/jpeg"}], "isError": false}),
+                    Err(e) => json!({"content": [{"type": "text", "text": format!("error: {e:#}")}], "isError": true}),
+                }}));
+            }
             match call(name, &args) {
                 Ok(v) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap()}], "isError": false}),
                 Err(e) => json!({"content": [{"type": "text", "text": format!("error: {e:#}")}], "isError": true}),
