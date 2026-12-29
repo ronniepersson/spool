@@ -145,7 +145,7 @@ fn cached_mesh(model: &Path) -> Result<(PathBuf, [f32; 3])> {
 }
 
 pub fn view(cfg: &Config) -> Result<Value> {
-    let raw = printer::raw_status(cfg.host()?, Duration::from_secs(3))?;
+    let raw = printer::raw_status(&crate::discover::host(cfg)?, Duration::from_secs(3))?;
     let mut out = printer::summarize(&raw);
     let file = raw.get("printFileName").and_then(Value::as_str).unwrap_or("");
     let has_job = out.get("job").is_some() && !file.is_empty();

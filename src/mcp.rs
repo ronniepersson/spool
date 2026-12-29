@@ -54,8 +54,18 @@ fn tools() -> Value {
             }}
         },
         {
+            "name": "printer_camera",
+            "description": "A picture from the printer's camera, right now: see how a print looks, whether the plate is empty, or what stopped it. Takes a few seconds.",
+            "inputSchema": {"type": "object", "properties": {}}
+        },
+        {
             "name": "printer_files",
             "description": "List the G-code files stored on the printer.",
+            "inputSchema": {"type": "object", "properties": {}}
+        },
+        {
+            "name": "find_printer",
+            "description": "Search the local network for the printer, e.g. after its IP address changed, and save the address found. The other printer tools already search on their own when the saved address stops answering; use this to force a search.",
             "inputSchema": {"type": "object", "properties": {}}
         },
         {
@@ -108,6 +118,7 @@ fn call(name: &str, args: &Value) -> Result<Value> {
         "inspect_gcode" => ops::inspect(&PathBuf::from(req_str(args, "path")?)),
         "printer_status" => ops::printer_status(&cfg, flag("raw")),
         "printer_files" => ops::printer_files(&cfg),
+        "find_printer" => crate::discover::find_and_save(&mut cfg.clone()),
         "send_to_printer" => ops::printer_send(&cfg, &PathBuf::from(req_str(args, "gcode_path")?), flag("start")),
         other => Err(anyhow!("unknown tool '{other}'")),
     }
@@ -129,6 +140,13 @@ fn handle(msg: &Value) -> Option<Value> {
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
+            if name == "printer_camera" {
+                let shot = Config::load().and_then(|cfg| crate::camera::base64_jpeg(&cfg));
+                return Some(json!({"jsonrpc": "2.0", "id": id, "result": match shot {
+                    Ok(data) => json!({"content": [{"type": "image", "data": data, "mimeType": "image/jpeg"}], "isError": false}),
+                    Err(e) => json!({"content": [{"type": "text", "text": format!("error: {e:#}")}], "isError": true}),
+                }}));
+            }
             match call(name, &args) {
                 Ok(v) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap()}], "isError": false}),
                 Err(e) => json!({"content": [{"type": "text", "text": format!("error: {e:#}")}], "isError": true}),

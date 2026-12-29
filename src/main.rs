@@ -1,4 +1,6 @@
+mod camera;
 mod config;
+mod discover;
 mod gcode;
 mod mcp;
 mod ops;
@@ -83,8 +85,22 @@ enum PrinterCmd {
     },
     /// G-code files on the printer
     Files,
+    /// Search the local network for the printer and save its new address
+    Find,
     /// Status plus the model being printed, as a mesh file for a live 3D view
     View,
+    /// A picture from the printer's camera, saved as JPEG
+    Camera {
+        /// Where to save it; normally ~/.cache/spool/camera.jpg
+        #[arg(long, conflicts_with = "stream")]
+        out: Option<PathBuf>,
+        /// Keep going: print the path of each new frame, one a line, instead of JSON
+        #[arg(long)]
+        stream: bool,
+        /// Most frames a second for --stream
+        #[arg(long, default_value_t = 10.0, requires = "stream")]
+        fps: f64,
+    },
     /// Upload a G-code file, and start it with --start
     Send {
         gcode: PathBuf,
@@ -128,7 +144,13 @@ fn run(cli: Cli) -> Result<Value> {
         Cmd::Printer(PrinterCmd::Info) => ops::printer_info(&cfg),
         Cmd::Printer(PrinterCmd::Status { raw }) => ops::printer_status(&cfg, raw),
         Cmd::Printer(PrinterCmd::Files) => ops::printer_files(&cfg),
+        Cmd::Printer(PrinterCmd::Find) => discover::find_and_save(&mut cfg),
         Cmd::Printer(PrinterCmd::View) => view::view(&cfg),
+        Cmd::Printer(PrinterCmd::Camera { stream: true, fps, .. }) => {
+            camera::stream(&cfg, fps)?;
+            Ok(Value::Null)
+        }
+        Cmd::Printer(PrinterCmd::Camera { out, .. }) => camera::snapshot(&cfg, out.as_deref()),
         Cmd::Printer(PrinterCmd::Send { gcode, start }) => ops::printer_send(&cfg, &gcode, start),
         Cmd::Mcp => {
             mcp::serve()?;
@@ -139,9 +161,9 @@ fn run(cli: Cli) -> Result<Value> {
 
 fn main() {
     let cli = Cli::parse();
-    let is_mcp = matches!(cli.cmd, Cmd::Mcp);
+    let quiet = matches!(cli.cmd, Cmd::Mcp | Cmd::Printer(PrinterCmd::Camera { stream: true, .. }));
     match run(cli) {
-        Ok(v) if !is_mcp => println!("{}", serde_json::to_string_pretty(&v).unwrap()),
+        Ok(v) if !quiet => println!("{}", serde_json::to_string_pretty(&v).unwrap()),
         Ok(_) => {}
         Err(e) => {
             eprintln!("error: {e:#}");

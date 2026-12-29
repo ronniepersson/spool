@@ -15,6 +15,8 @@ pub struct Config {
     pub vendors: Vec<String>,
     /// The printer's IP address or host name.
     pub printer_host: String,
+    /// The printer's MAC address, learned when it first answers; a search accepts only this printer.
+    pub printer_mac: String,
     /// Default printer (machine) profile.
     pub machine: String,
     /// Default process profile.
@@ -32,6 +34,7 @@ impl Default for Config {
             orca_version: "2.5.3".into(),
             vendors: vec!["Creality".into(), "OrcaFilamentLibrary".into()],
             printer_host: String::new(),
+            printer_mac: String::new(),
             machine: "Creality K1C 0.4 nozzle".into(),
             process: "0.20mm Standard @Creality K1C".into(),
             filament: "Generic PLA @K1C-all".into(),
@@ -107,10 +110,4 @@ impl Config {
         data_dir().join("jobs")
     }
 
-    pub fn host(&self) -> Result<&str> {
-        if self.printer_host.trim().is_empty() {
-            bail!("no printer set: run `spool config printer_host <ip>`");
-        }
-        Ok(self.printer_host.trim())
-    }
 }
